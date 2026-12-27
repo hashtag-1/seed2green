@@ -15,7 +15,7 @@ if ($search) {
         SELECT p.*, c.name as category_name
         FROM products p
         JOIN categories c ON p.category_id = c.id
-        WHERE p.name LIKE ? OR p.description LIKE ?
+        WHERE p.name ILIKE ? OR p.description ILIKE ?
         ORDER BY p.created_at DESC
     ");
     $stmt->execute(["%$search%", "%$search%"]);

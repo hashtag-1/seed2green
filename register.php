@@ -37,7 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['register'])) {
         } else {
             // Check if email already exists
             global $db;
-            $stmt = $db->prepare("SELECT id FROM users WHERE email = ?");
+            $stmt = $db->prepare("SELECT id FROM users WHERE LOWER(email) = LOWER(?)");
             $stmt->execute([$email]);
             if ($stmt->fetch()) {
                 $error = 'Registration failed. Please try again.';

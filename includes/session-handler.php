@@ -72,7 +72,7 @@ class DbSessionHandler implements SessionHandlerInterface
         $stmt = $this->pdo->prepare(
             'INSERT INTO sessions (id, data, last_activity)
              VALUES (:id, :data, :time)
-             ON DUPLICATE KEY UPDATE data = :data2, last_activity = :time2'
+             ON CONFLICT (id) DO UPDATE SET data = :data2, last_activity = :time2'
         );
 
         return $stmt->execute([
@@ -116,7 +116,7 @@ function register_db_session_handler(PDO $pdo): void
     session_set_cookie_params([
         'lifetime' => $maxLifetime,
         'path'     => '/',
-        'secure'   => true,     // requires HTTPS, which Vercel provides
+        'secure'   => !empty(getenv('VERCEL')), // HTTPS on Vercel
         'httponly' => true,
         'samesite' => 'Lax',
     ]);

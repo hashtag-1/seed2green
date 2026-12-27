@@ -3,15 +3,8 @@
 
 $is_https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
 $is_https = $is_https || (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
-session_set_cookie_params([
-    'lifetime' => 0,
-    'path' => '/',
-    'domain' => '',
-    'secure' => $is_https,
-    'httponly' => true,
-    'samesite' => 'Lax'
-]);
-session_start();
+// Loads the database session handler, which also starts the session
+require_once __DIR__ . '/../config/database.php';
 
 if (isset($_SESSION['last_activity']) && (time() - $_SESSION['last_activity'] > 1800)) {
     $_SESSION = [];
@@ -57,9 +50,11 @@ function getAdmin2FAUserId() {
 function dbColumnExists($table, $column) {
     global $db;
     try {
-        $column = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $column);
-        $stmt = $db->prepare("SHOW COLUMNS FROM `$table` LIKE '" . $column . "'");
-        $stmt->execute();
+        $stmt = $db->prepare(
+            "SELECT 1 FROM information_schema.columns
+             WHERE table_schema = 'public' AND table_name = ? AND column_name = ?"
+        );
+        $stmt->execute([$table, $column]);
         return $stmt->fetch() !== false;
     } catch (PDOException $e) {
         return false;
@@ -241,7 +236,7 @@ function searchProducts($search_term, $category_id = null, $limit = null) {
             FROM products p
             JOIN categories c ON p.category_id = c.id
             WHERE p.status = 'active'
-            AND (p.name LIKE ? OR p.description LIKE ?)";
+            AND (p.name ILIKE ? OR p.description ILIKE ?)";
     $params = ["%$search_term%", "%$search_term%"];
     
     if ($category_id) {
@@ -561,7 +556,7 @@ function getOrders($search = '', $status = '', $page = 1, $limit = 10) {
     $where = [];
 
     if ($search) {
-        $where[] = "(o.id LIKE ? OR o.customer_name LIKE ? OR o.customer_email LIKE ?)";
+        $where[] = "(CAST(o.id AS TEXT) ILIKE ? OR o.customer_name ILIKE ? OR o.customer_email ILIKE ?)";
         $params[] = "%$search%";
         $params[] = "%$search%";
         $params[] = "%$search%";
@@ -597,7 +592,7 @@ function getOrdersCount($search = '', $status = '') {
     $where = [];
 
     if ($search) {
-        $where[] = "(o.id LIKE ? OR o.customer_name LIKE ? OR o.customer_email LIKE ?)";
+        $where[] = "(CAST(o.id AS TEXT) ILIKE ? OR o.customer_name ILIKE ? OR o.customer_email ILIKE ?)";
         $params[] = "%$search%";
         $params[] = "%$search%";
         $params[] = "%$search%";
@@ -815,7 +810,7 @@ function setFeaturedMode($mode) {
     $mode = in_array($mode, ['top_rated', 'latest', 'manual'], true) ? $mode : 'top_rated';
     $stmt = $db->prepare("
         INSERT INTO site_settings (setting_key, setting_value) VALUES ('reviews_feature_mode', ?)
-        ON DUPLICATE KEY UPDATE setting_value = ?
+        ON CONFLICT (setting_key) DO UPDATE SET setting_value = ?
     ");
     return $stmt->execute([$mode, $mode]);
 }
@@ -856,7 +851,7 @@ function setSiteSetting($key, $value) {
     global $db;
     $stmt = $db->prepare("
         INSERT INTO site_settings (setting_key, setting_value) VALUES (?, ?)
-        ON DUPLICATE KEY UPDATE setting_value = ?
+        ON CONFLICT (setting_key) DO UPDATE SET setting_value = ?
     ");
     return $stmt->execute([$key, $value, $value]);
 }
