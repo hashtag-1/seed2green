@@ -2,6 +2,7 @@
 // Seed2Greens - Admin Login
 $page_title = 'Admin Login - Seed2Greens';
 require_once __DIR__ . '/../includes/functions.php';
+require_once __DIR__ . '/../includes/auth.php';
 
 if (isAdminLoggedIn()) {
     redirect('dashboard.php');

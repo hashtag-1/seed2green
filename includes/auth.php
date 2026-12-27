@@ -23,7 +23,7 @@ function registerUser($name, $email, $phone, $password, $address = '') {
 function loginUser($email, $password) {
     global $db;
     
-    $stmt = $db->prepare("SELECT * FROM users WHERE email = ?");
+    $stmt = $db->prepare("SELECT * FROM users WHERE LOWER(email) = LOWER(?)");
     $stmt->execute([$email]);
     $user = $stmt->fetch();
     
@@ -189,6 +189,51 @@ function placeOrder($user_id, $customer_name, $customer_email, $customer_phone, 
         $db->rollBack();
         return false;
     }
+}
+
+// ============================================
+// eSewa Payment Functions
+// ============================================
+
+function setOrderTransactionUuid($order_id, $transaction_uuid) {
+
+    global $db;
+
+    $stmt = $db->prepare(
+        "UPDATE orders SET transaction_uuid = ? WHERE id = ?"
+    );
+
+    return $stmt->execute([
+        $transaction_uuid,
+        $order_id
+    ]);
+}
+
+
+function updateOrderPaymentStatus(
+    $order_id,
+    $payment_status,
+    $transaction_code = null,
+    $ref_id = null
+) {
+
+    global $db;
+
+    $stmt = $db->prepare("
+        UPDATE orders
+        SET
+            payment_status = ?,
+            esewa_transaction_code = ?,
+            esewa_ref_id = ?
+        WHERE id = ?
+    ");
+
+    return $stmt->execute([
+        $payment_status,
+        $transaction_code,
+        $ref_id,
+        $order_id
+    ]);
 }
 
 // ============================================

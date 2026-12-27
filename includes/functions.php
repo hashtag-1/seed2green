@@ -1,7 +1,7 @@
 <?php
 // Seed2Greens - Helper Functions
-session_start();
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../config/session.php';
 
 // Get database instance
 $db = Database::getInstance()->getConnection();
@@ -142,7 +142,7 @@ function searchProducts($search_term, $category_id = null) {
             FROM products p
             JOIN categories c ON p.category_id = c.id
             WHERE p.status = 'active'
-            AND (p.name LIKE ? OR p.description LIKE ?)";
+            AND (p.name ILIKE ? OR p.description ILIKE ?)";
     $params = ["%$search_term%", "%$search_term%"];
     
     if ($category_id) {
