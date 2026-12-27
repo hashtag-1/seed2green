@@ -1,6 +1,6 @@
 <?php
 // Seed2Greens Database Configuration
-// PDO MySQL Connection
+// PDO PostgreSQL (Supabase) Connection
 
 function loadEnv($path) {
     if (!file_exists($path)) {
@@ -25,10 +25,11 @@ function loadEnv($path) {
 loadEnv(__DIR__ . '/../.env');
 
 define('DB_HOST', getenv('DB_HOST') ?: 'localhost');
-define('DB_NAME', getenv('DB_NAME') ?: 'seed2greens');
-define('DB_USER', getenv('DB_USER') ?: 'root');
+define('DB_NAME', getenv('DB_NAME') ?: 'postgres');
+define('DB_USER', getenv('DB_USER') ?: 'postgres');
 define('DB_PASS', getenv('DB_PASS') ?: '');
-define('DB_PORT', getenv('DB_PORT') ?: '3306');
+define('DB_PORT', getenv('DB_PORT') ?: '6543');
+define('DB_SSLMODE', getenv('DB_SSLMODE') ?: 'require');
 
 class Database {
     private static $instance = null;
@@ -36,15 +37,15 @@ class Database {
 
     private function __construct() {
         try {
-            $dsn = 'mysql:host=' . DB_HOST .
+            $dsn = 'pgsql:host=' . DB_HOST .
                    ';port=' . DB_PORT .
                    ';dbname=' . DB_NAME .
-                   ';charset=utf8mb4';
+                   ';sslmode=' . DB_SSLMODE;
 
             $options = [
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                PDO::ATTR_EMULATE_PREPARES => false
+                PDO::ATTR_EMULATE_PREPARES => true
             ];
 
             $this->connection = new PDO(
@@ -55,7 +56,7 @@ class Database {
             );
 
         } catch (PDOException $e) {
-            error_log('Database Connection Failed');
+            error_log('Database Connection Failed: ' . $e->getMessage());
             die('Database Connection Failed. Please try again later.');
         }
     }
