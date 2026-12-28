@@ -26,6 +26,11 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['login'])) {
         } else {
             $login_result = loginUser($email, $password);
             if ($login_result === true) {
+                // Older accounts may be missing details that checkout requires
+                if (!validatePhone($_SESSION['user_phone'] ?? '') || trim($_SESSION['user_address'] ?? '') === '') {
+                    setFlashMessage('Please add your phone number and address to complete your profile.', 'error');
+                    redirect('profile.php');
+                }
                 setFlashMessage('Login successful! Welcome back.', 'success');
                 redirect('index.php');
             } elseif ($login_result === 'rate_limited') {
