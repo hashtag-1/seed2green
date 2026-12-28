@@ -9,8 +9,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['logout'])) {
         redirect('login.php');
     }
     
-    if (isAdminLoggedIn() || isAdmin2FAPending()) {
-        clearAdmin2FASession();
+    if (isAdminLoggedIn()) {
         logoutAdmin();
         setFlashMessage('You have been logged out from admin panel.', 'success');
     }
@@ -24,8 +23,7 @@ if (isset($_GET['logout'])) {
         redirect('login.php');
     }
     
-    if (isAdminLoggedIn() || isAdmin2FAPending()) {
-        clearAdmin2FASession();
+    if (isAdminLoggedIn()) {
         logoutAdmin();
         setFlashMessage('You have been logged out from admin panel.', 'success');
     }

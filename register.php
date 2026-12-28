@@ -22,7 +22,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['register'])) {
     $confirm_password = $_POST['confirm_password'];
     $address = sanitize($_POST['address']);
     
-    if (empty($name) || empty($email) || empty($phone) || empty($password) || empty($confirm_password)) {
+    if (empty($name) || empty($email) || empty($phone) || empty($address) || empty($password) || empty($confirm_password)) {
         $error = 'Please fill in all required fields';
     } elseif (!validateEmail($email)) {
         $error = 'Please enter a valid email address';
@@ -89,8 +89,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['register'])) {
             </div>
             
             <div class="form-group">
-                <label for="address">Address</label>
-                <textarea id="address" name="address" placeholder="Enter your address"><?php echo isset($_POST['address']) ? sanitize($_POST['address']) : ''; ?></textarea>
+                <label for="address">Address *</label>
+                <textarea id="address" name="address" placeholder="Enter your address" required><?php echo isset($_POST['address']) ? sanitize($_POST['address']) : ''; ?></textarea>
             </div>
             
             <div class="form-group">

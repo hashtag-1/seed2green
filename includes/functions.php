@@ -6,11 +6,16 @@ $is_https = $is_https || (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER
 // Loads the database session handler, which also starts the session
 require_once __DIR__ . '/../config/database.php';
 
-if (isset($_SESSION['last_activity']) && (time() - $_SESSION['last_activity'] > 1800)) {
-    $_SESSION = [];
-    session_destroy();
+// Admin access expires after 30 idle minutes. Customer sessions follow the
+// 24-hour limit set in session-handler.php. Only the admin keys are removed,
+// so a customer logged in on the same browser stays logged in.
+if (!empty($_SESSION['admin_id'])) {
+    if (time() - ($_SESSION['admin_last_activity'] ?? time()) > 1800) {
+        unset($_SESSION['admin_id'], $_SESSION['admin_name'], $_SESSION['admin_username'], $_SESSION['admin_last_activity']);
+    } else {
+        $_SESSION['admin_last_activity'] = time();
+    }
 }
-$_SESSION['last_activity'] = time();
 
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: strict-origin-when-cross-origin');
@@ -35,30 +40,6 @@ function isLoggedIn() {
 
 function isAdminLoggedIn() {
     return isset($_SESSION['admin_id']) && !empty($_SESSION['admin_id']);
-}
-
-function isAdmin2FAPending() {
-    return isset($_SESSION['admin_2fa_pending']) && 
-           isset($_SESSION['admin_2fa_user_id']) && 
-           !empty($_SESSION['admin_2fa_pending']);
-}
-
-function getAdmin2FAUserId() {
-    return $_SESSION['admin_2fa_user_id'] ?? null;
-}
-
-function dbColumnExists($table, $column) {
-    global $db;
-    try {
-        $stmt = $db->prepare(
-            "SELECT 1 FROM information_schema.columns
-             WHERE table_schema = 'public' AND table_name = ? AND column_name = ?"
-        );
-        $stmt->execute([$table, $column]);
-        return $stmt->fetch() !== false;
-    } catch (PDOException $e) {
-        return false;
-    }
 }
 
 function redirect($url) {

@@ -23,7 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['add_to_cart'])) {
     if (!validateCsrfToken($_POST['csrf_token'] ?? '')) {
         if ($is_ajax) {
             header('Content-Type: application/json');
-            echo json_encode(['success' => false, 'message' => 'Invalid request. Please try again.', 'redirect' => 'login.php']);
+            echo json_encode(['success' => false, 'message' => 'Your page is out of date. Please refresh and try again.']);
             exit();
         }
         setFlashMessage('Invalid request. Please try again.', 'error');

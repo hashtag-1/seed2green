@@ -47,6 +47,20 @@ function loginUser($email, $password) {
 }
 
 function logoutUser() {
+    endLogin(['user_id', 'user_name', 'user_email', 'user_phone', 'user_address', 'last_order_time'], 'admin_id');
+}
+
+// Customer and admin logins share one session, so only destroy the whole
+// session when the other one is not logged in.
+function endLogin(array $keys, $otherLoginKey) {
+    if (!empty($_SESSION[$otherLoginKey])) {
+        foreach ($keys as $key) {
+            unset($_SESSION[$key]);
+        }
+        session_regenerate_id(true);
+        return;
+    }
+
     $_SESSION = [];
     if (ini_get('session.use_cookies')) {
         $params = session_get_cookie_params();
@@ -80,17 +94,10 @@ function loginAdmin($username, $password) {
     if ($admin && verifyPassword($password, $admin['password'])) {
         session_regenerate_id(true);
         clearLoginAttempts('admin');
-        
-        if (!empty($admin['totp_enabled']) && !empty($admin['totp_secret'])) {
-            $_SESSION['admin_2fa_pending'] = true;
-            $_SESSION['admin_2fa_user_id'] = $admin['id'];
-            $_SESSION['admin_2fa_username'] = $admin['username'];
-            return 'pending_2fa';
-        }
-        
         $_SESSION['admin_id'] = $admin['id'];
         $_SESSION['admin_name'] = $admin['name'];
         $_SESSION['admin_username'] = $admin['username'];
+        $_SESSION['admin_last_activity'] = time();
         return true;
     }
     
@@ -99,101 +106,7 @@ function loginAdmin($username, $password) {
 }
 
 function logoutAdmin() {
-    $admin_id = $_SESSION['admin_id'] ?? null;
-    
-    if ($admin_id && dbColumnExists('admin', 'totp_pending_secret')) {
-        global $db;
-        $stmt = $db->prepare("UPDATE admin SET totp_pending_secret = NULL WHERE id = ?");
-        $stmt->execute([$admin_id]);
-    }
-    
-    $_SESSION = [];
-    if (ini_get('session.use_cookies')) {
-        $params = session_get_cookie_params();
-        setcookie(session_name(), '', [
-            'expires' => time() - 42000,
-            'path' => $params['path'],
-            'domain' => $params['domain'],
-            'secure' => $params['secure'],
-            'httponly' => $params['httponly'],
-            'samesite' => $params['samesite'] ?? 'Lax'
-        ]);
-    }
-    session_destroy();
-}
-
-// ============================================
-// Admin 2FA Helper Functions
-// ============================================
-
-function clearAdmin2FASession() {
-    unset($_SESSION['admin_2fa_pending']);
-    unset($_SESSION['admin_2fa_user_id']);
-    unset($_SESSION['admin_2fa_username']);
-    unset($_SESSION['admin_2fa_secret']);
-    unset($_SESSION['admin_2fa_backup_codes']);
-    unset($_SESSION['admin_totp_attempts']);
-    unset($_SESSION['admin_totp_lockout_until']);
-}
-
-function checkTOTPRateLimit() {
-    $lockoutUntil = $_SESSION['admin_totp_lockout_until'] ?? 0;
-    if ($lockoutUntil > 0 && time() < $lockoutUntil) {
-        return false;
-    }
-    
-    if ($lockoutUntil > 0 && time() >= $lockoutUntil) {
-        unset($_SESSION['admin_totp_lockout_until']);
-        unset($_SESSION['admin_totp_attempts']);
-    }
-    
-    if (!isset($_SESSION['admin_totp_attempts'])) {
-        $_SESSION['admin_totp_attempts'] = ['count' => 0, 'first_attempt' => time()];
-    }
-    
-    $data = $_SESSION['admin_totp_attempts'];
-    $window = 300;
-    $maxAttempts = 5;
-    
-    if (time() - $data['first_attempt'] > $window) {
-        $_SESSION['admin_totp_attempts'] = ['count' => 0, 'first_attempt' => time()];
-        return true;
-    }
-    
-    if ($data['count'] >= $maxAttempts) {
-        $_SESSION['admin_totp_lockout_until'] = time() + 900;
-        return false;
-    }
-    
-    return true;
-}
-
-function recordTOTPAttempt() {
-    if (!isset($_SESSION['admin_totp_attempts'])) {
-        $_SESSION['admin_totp_attempts'] = ['count' => 0, 'first_attempt' => time()];
-    }
-    $_SESSION['admin_totp_attempts']['count']++;
-}
-
-function clearTOTPAttempts() {
-    unset($_SESSION['admin_totp_attempts']);
-    unset($_SESSION['admin_totp_lockout_until']);
-}
-
-function completeAdminLogin($admin) {
-    session_regenerate_id(true);
-    $_SESSION['admin_id'] = $admin['id'];
-    $_SESSION['admin_name'] = $admin['name'];
-    $_SESSION['admin_username'] = $admin['username'];
-    clearAdmin2FASession();
-    clearTOTPAttempts();
-}
-
-function getAdminById($id) {
-    global $db;
-    $stmt = $db->prepare("SELECT * FROM admin WHERE id = ?");
-    $stmt->execute([(int) $id]);
-    return $stmt->fetch();
+    endLogin(['admin_id', 'admin_name', 'admin_username', 'admin_last_activity'], 'user_id');
 }
 
 function addToCart($user_id, $product_id, $quantity = 1) {

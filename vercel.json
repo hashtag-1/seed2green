@@ -11,7 +11,7 @@
       "status": 404
     },
     {
-      "src": "/(.*\\.md|2fa-.*\\.png|admin-.*\\.png|settings-.*\\.png)",
+      "src": "/(.*\\.md|admin-.*\\.png|settings-.*\\.png)",
       "status": 404
     },
     {
