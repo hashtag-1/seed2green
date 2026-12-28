@@ -29,8 +29,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['update_profile'])) {
     $new_password = $_POST['new_password'];
     $confirm_new_password = $_POST['confirm_new_password'];
     
-    if (empty($name) || empty($phone)) {
-        $error = 'Name and phone are required';
+    if (empty($name) || empty($phone) || empty($address)) {
+        $error = 'Name, phone number and address are required';
     } elseif (!validatePhone($phone)) {
         $error = 'Please enter a valid 10-digit phone number';
     } else {
@@ -108,8 +108,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['update_profile'])) {
                 </div>
                 
                 <div class="form-group">
-                    <label for="address">Address</label>
-                    <textarea id="address" name="address"><?php echo sanitize($user['address']); ?></textarea>
+                    <label for="address">Address *</label>
+                    <textarea id="address" name="address" required><?php echo sanitize($user['address']); ?></textarea>
                 </div>
                 
                 <h3 style="margin: 30px 0 20px; padding-bottom: 10px; border-bottom: 2px solid var(--primary);">Change Password</h3>

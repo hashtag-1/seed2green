@@ -84,4 +84,18 @@ require_once __DIR__ . '/../includes/session-handler.php';
 if (session_status() === PHP_SESSION_NONE) {
     register_db_session_handler(Database::getInstance()->getConnection());
     session_start();
+
+    // PHP sends the session cookie only when the session is created, so without
+    // this it expires 24 hours after that, even for an active user.
+    if (($_COOKIE[session_name()] ?? '') === session_id()) {
+        $params = session_get_cookie_params();
+        setcookie(session_name(), session_id(), [
+            'expires' => time() + $params['lifetime'],
+            'path' => $params['path'],
+            'domain' => $params['domain'],
+            'secure' => $params['secure'],
+            'httponly' => $params['httponly'],
+            'samesite' => $params['samesite']
+        ]);
+    }
 }
