@@ -71,7 +71,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['place_order'])) {
         $receipt_mime = null;
         $receipt_type = null;
         
-        if ($payment_method === 'eSewa' || $payment_method === 'Khalti') {
+        if ($payment_method === 'Khalti') {
             if (isset($_FILES['receipt_file']) && $_FILES['receipt_file']['error'] === UPLOAD_ERR_OK) {
                 $file = $_FILES['receipt_file'];
                 $allowed_types = ['image/jpeg', 'image/png', 'application/pdf'];
@@ -122,7 +122,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['place_order'])) {
         
         if (empty($error)) {
             $order_id = placeOrder($user_id, $customer_name, $customer_email, $customer_phone, $customer_address, $payment_method, $receipt_data, $receipt_mime, $receipt_type, !empty($selected_items) ? $selected_items : null);
-            if ($order_id) {
+            if ($order_id && $payment_method === 'eSewa') {
+                redirect('esewa-pay.php?order_id=' . $order_id);
+            } elseif ($order_id) {
                 setFlashMessage('Order placed successfully! Order ID: ORD' . date('Ymd') . str_pad($order_id, 4, '0', STR_PAD_LEFT), 'success');
                 redirect('orders.php');
             } else {
@@ -192,8 +194,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['place_order'])) {
                                 <option value="Khalti" <?php echo (isset($_POST['payment_method']) && $_POST['payment_method'] == 'Khalti') ? 'selected' : ''; ?>>Khalti</option>
                             </select>
                             
+                            <small id="esewa-note" style="display: none; color: var(--text-light);">You will be taken to eSewa to pay.</small>
                             <div id="payment-qr-container" style="margin-top: 15px; display: none;">
-                                <img id="esewa-qr" src="img/esewa.png" alt="eSewa QR" style="display: none; max-width: 200px; height: auto; border-radius: var(--radius); border: 1px solid var(--border); cursor: pointer;">
                                 <img id="khalti-qr" src="img/khalti.png" alt="Khalti QR" style="display: none; max-width: 200px; height: auto; border-radius: var(--radius); border: 1px solid var(--border); cursor: pointer;">
                                 
                                 <div id="receipt-upload-container" style="margin-top: 15px; display: none;">
