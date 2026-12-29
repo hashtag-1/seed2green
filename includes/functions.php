@@ -299,7 +299,9 @@ function getOrderById($id) {
     $stmt = $db->prepare("
         SELECT id, user_id, order_date, total_amount, delivery_fee, status,
                payment_method, customer_name, customer_email, customer_phone,
-               customer_address, receipt_mime, receipt_type, created_at, updated_at
+               customer_address, receipt_mime, receipt_type, created_at, updated_at,
+               payment_status, esewa_ref_id, refund_status, refund_reason, refund_note,
+               refund_reference
         FROM orders WHERE id = ?
     ");
     $stmt->execute([$id]);
@@ -416,7 +418,7 @@ function getTotalOrders() {
 
 function getTotalSales() {
     global $db;
-    $stmt = $db->prepare("SELECT SUM(total_amount) as total FROM orders WHERE status != 'Cancelled'");
+    $stmt = $db->prepare("SELECT SUM(total_amount) as total FROM orders WHERE status != 'Cancelled' AND refund_status != 'Refunded'");
     $stmt->execute();
     $result = $stmt->fetch();
     return $result['total'] ?? 0;
@@ -502,7 +504,7 @@ function getAdminStats() {
     $stmt = $db->query("SELECT COUNT(*) as count FROM products");
     $stats['total_products'] = $stmt->fetch()['count'];
 
-    $stmt = $db->query("SELECT SUM(total_amount) as total FROM orders WHERE status != 'Cancelled'");
+    $stmt = $db->query("SELECT SUM(total_amount) as total FROM orders WHERE status != 'Cancelled' AND refund_status != 'Refunded'");
     $stats['completed_revenue'] = $stmt->fetch()['total'] ?? 0;
 
     $stmt = $db->query("SELECT COUNT(*) as count FROM orders WHERE status = 'Pending'");
