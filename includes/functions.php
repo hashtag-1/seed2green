@@ -422,7 +422,7 @@ function cancelPendingOrder($order_id, $user_id) {
     try {
         $db->beginTransaction();
         // The status check is part of the update, so it can only succeed once
-        $stmt = $db->prepare("UPDATE orders SET status = 'Cancelled' WHERE id = ? AND user_id = ? AND status = 'Pending'");
+        $stmt = $db->prepare("UPDATE orders SET status = 'Cancelled', cancelled_by_customer = TRUE WHERE id = ? AND user_id = ? AND status = 'Pending'");
         $stmt->execute([$order_id, $user_id]);
         if ($stmt->rowCount() !== 1) {
             $db->rollBack();
@@ -494,6 +494,7 @@ function getRecentOrders($limit = 5) {
         SELECT o.*, u.name as user_name, u.email as user_email
         FROM orders o
         JOIN users u ON o.user_id = u.id
+        WHERE NOT o.cancelled_by_customer
         ORDER BY o.created_at DESC
         LIMIT ?
     ");
@@ -517,6 +518,8 @@ function getOrders($search = '', $status = '', $page = 1, $limit = 10) {
     if ($status) {
         $where[] = "o.status = ?";
         $params[] = $status;
+    } else {
+        $where[] = "NOT o.cancelled_by_customer";
     }
 
     $sql = "
@@ -553,6 +556,8 @@ function getOrdersCount($search = '', $status = '') {
     if ($status) {
         $where[] = "o.status = ?";
         $params[] = $status;
+    } else {
+        $where[] = "NOT o.cancelled_by_customer";
     }
 
     $sql = "SELECT COUNT(*) as count FROM orders o";
