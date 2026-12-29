@@ -1,7 +1,7 @@
 <?php
 // Seed2Greens - Order Details Page
 $page_title = 'Order Details - Seed2Greens';
-require_once __DIR__ . '/includes/esewa.php';
+require_once __DIR__ . '/includes/functions.php';
 
 if (!isLoggedIn()) {
     setFlashMessage('Please login to view order details', 'error');
@@ -18,23 +18,6 @@ $order = getOrderById($order_id);
 if (!$order || $order['user_id'] != $_SESSION['user_id']) {
     setFlashMessage('Order not found', 'error');
     redirect('orders.php');
-}
-
-if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    if (!validateCsrfToken($_POST['csrf_token'] ?? '')) {
-        setFlashMessage('Invalid request. Please try again.', 'error');
-    } elseif (isset($_POST['check_payment'])) {
-        $reached = esewaSync($order_id);
-        setFlashMessage($reached ? 'Status updated from eSewa.' : 'eSewa could not be reached. Please try again.', $reached ? 'success' : 'error');
-    } elseif (isset($_POST['request_refund'])) {
-        $reason = trim($_POST['reason'] ?? '');
-        if ($reason !== '' && requestRefund($order_id, substr($reason, 0, 500))) {
-            setFlashMessage('Refund requested. You can follow its status here.', 'success');
-        } else {
-            setFlashMessage('Enter a reason. Refunds are only for paid eSewa orders, once.', 'error');
-        }
-    }
-    redirect('order-details.php?id=' . $order_id);
 }
 
 $page_title = 'Order #' . str_pad($order_id, 4, '0', STR_PAD_LEFT) . ' - Seed2Greens';
@@ -113,41 +96,6 @@ $order_items = getOrderItems($order_id);
                     </div>
                 </div>
                 
-                <?php if (isEsewaOrder($order)): ?>
-                <div class="cart-summary" style="margin-bottom: 20px;">
-                    <h3 style="margin-bottom: 20px; padding-bottom: 10px; border-bottom: 2px solid var(--primary);">eSewa Payment</h3>
-                    <div class="cart-summary-row"><span class="label">Payment</span><span class="value"><?php echo sanitize($order['payment_status']); ?></span></div>
-                    <?php if ($order['esewa_ref_id']): ?>
-                        <div class="cart-summary-row"><span class="label">eSewa ref</span><span class="value"><?php echo sanitize($order['esewa_ref_id']); ?></span></div>
-                    <?php endif; ?>
-                    <?php if ($order['refund_status'] !== 'None'): ?>
-                        <div class="cart-summary-row"><span class="label">Refund</span><span class="value"><?php echo sanitize($order['refund_status']); ?></span></div>
-                        <?php if ($order['refund_note']): ?><p><?php echo sanitize($order['refund_note']); ?></p><?php endif; ?>
-                        <?php if ($order['refund_reference']): ?>
-                            <div class="cart-summary-row"><span class="label">Refund ref</span><span class="value"><?php echo sanitize($order['refund_reference']); ?></span></div>
-                        <?php endif; ?>
-                    <?php endif; ?>
-
-                    <?php if (canPayWithEsewa($order)): ?>
-                        <a href="esewa-pay.php?order_id=<?php echo $order_id; ?>" class="btn btn-primary" style="width: 100%; text-align: center; margin-bottom: 10px;">Pay with eSewa</a>
-                    <?php endif; ?>
-                    <form method="POST" action="">
-                        <input type="hidden" name="csrf_token" value="<?php echo generateCsrfToken(); ?>">
-                        <button type="submit" name="check_payment" class="btn btn-secondary btn-sm">Check payment status</button>
-                    </form>
-                    <?php if ($order['payment_status'] === 'Paid' && $order['refund_status'] === 'None'): ?>
-                        <form method="POST" action="" style="margin-top: 15px;">
-                            <input type="hidden" name="csrf_token" value="<?php echo generateCsrfToken(); ?>">
-                            <div class="form-group">
-                                <label for="reason">Reason for refund</label>
-                                <textarea id="reason" name="reason" maxlength="500" required></textarea>
-                            </div>
-                            <button type="submit" name="request_refund" class="btn btn-danger btn-sm">Request refund</button>
-                        </form>
-                    <?php endif; ?>
-                </div>
-                <?php endif; ?>
-
                 <div class="cart-summary">
                     <h3 style="margin-bottom: 20px; padding-bottom: 10px; border-bottom: 2px solid var(--primary);">Payment Summary</h3>
                     

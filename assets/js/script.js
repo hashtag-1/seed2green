@@ -395,6 +395,7 @@ function initContent() {
     // === Payment Method QR Toggle ===
     const paymentMethodSelect = document.getElementById('payment_method');
     const qrContainer = document.getElementById('payment-qr-container');
+    const esewaQr = document.getElementById('esewa-qr');
     const khaltiQr = document.getElementById('khalti-qr');
     const receiptUploadContainer = document.getElementById('receipt-upload-container');
     const qrLightbox = document.getElementById('qr-lightbox');
@@ -425,27 +426,23 @@ function initContent() {
     }
     
     function updatePaymentQr() {
-        if (!paymentMethodSelect || !qrContainer || !khaltiQr) return;
+        if (!paymentMethodSelect || !qrContainer || !esewaQr || !khaltiQr) return;
         
         const method = paymentMethodSelect.value;
         
-        const esewaNote = document.getElementById('esewa-note');
-        if (esewaNote) esewaNote.style.display = method === 'eSewa' ? 'block' : 'none';
-        
         if (method === 'eSewa') {
-            qrContainer.style.display = 'none';
+            qrContainer.style.display = 'block';
+            esewaQr.style.display = 'block';
             khaltiQr.style.display = 'none';
-            if (receiptUploadContainer) {
-                receiptUploadContainer.style.display = 'none';
-                const fileInput = receiptUploadContainer.querySelector('input[type="file"]');
-                if (fileInput) fileInput.value = '';
-            }
+            if (receiptUploadContainer) receiptUploadContainer.style.display = 'block';
         } else if (method === 'Khalti') {
             qrContainer.style.display = 'block';
+            esewaQr.style.display = 'none';
             khaltiQr.style.display = 'block';
             if (receiptUploadContainer) receiptUploadContainer.style.display = 'block';
         } else {
             qrContainer.style.display = 'none';
+            esewaQr.style.display = 'none';
             khaltiQr.style.display = 'none';
             if (receiptUploadContainer) {
                 receiptUploadContainer.style.display = 'none';
@@ -458,6 +455,12 @@ function initContent() {
     if (paymentMethodSelect) {
         paymentMethodSelect.addEventListener('change', updatePaymentQr);
         updatePaymentQr();
+    }
+    
+    if (esewaQr) {
+        esewaQr.addEventListener('click', function() {
+            openQrLightbox('img/esewa.png');
+        });
     }
     
     if (khaltiQr) {

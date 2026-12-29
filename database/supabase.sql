@@ -1,9 +1,8 @@
--- After this file, also run esewa_refunds.sql.
 -- Seed2Greens on Supabase. WARNING: deletes and recreates all the shop tables.
 
 BEGIN;
 
-DROP TABLE IF EXISTS esewa_attempts, users, categories, products, cart, wishlist, orders, order_items, admin, reviews, site_settings, sessions, php_sessions CASCADE;
+DROP TABLE IF EXISTS users, categories, products, cart, wishlist, orders, order_items, admin, reviews, site_settings, sessions, php_sessions CASCADE;
 DROP FUNCTION IF EXISTS set_updated_at();
 
 CREATE TABLE users (

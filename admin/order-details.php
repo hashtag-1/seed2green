@@ -2,7 +2,6 @@
 // Seed2Greens - Admin Order Details Page
 require_once __DIR__ . '/../includes/functions.php';
 require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/esewa.php';
 
 require_once __DIR__ . '/guard.php';
 
@@ -28,14 +27,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['update_status'])) {
         setFlashMessage('Invalid request. Please try again.', 'error');
     } else {
         $new_status = sanitize($_POST['status']);
-        if (isEsewaOrder($order) && $order['payment_status'] !== 'Paid' && in_array($new_status, ['Shipped', 'Delivered'], true)) {
-            setFlashMessage('This eSewa order is not paid yet, so it cannot be shipped or delivered.', 'error');
-            redirect('order-details.php?id=' . $order_id);
-        } elseif (in_array($new_status, $all_statuses)) {
+        if (in_array($new_status, $all_statuses)) {
             if (updateOrderStatus($order_id, $new_status)) {
-                if ($new_status === 'Cancelled') {
-                    requestRefund($order_id, 'Order cancelled by the shop');
-                }
                 setFlashMessage('Order status updated successfully', 'success');
                 redirect('order-details.php?id=' . $order_id);
             } else {
@@ -45,19 +38,6 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['update_status'])) {
             setFlashMessage('Invalid status value', 'error');
         }
     }
-}
-// Handle eSewa status check and refund steps
-if ($_SERVER['REQUEST_METHOD'] == 'POST' && (isset($_POST['check_payment']) || isset($_POST['refund_status']))) {
-    if (!validateCsrfToken($_POST['csrf_token'] ?? '')) {
-        setFlashMessage('Invalid request. Please try again.', 'error');
-    } elseif (isset($_POST['check_payment'])) {
-        $reached = esewaSync($order_id);
-        setFlashMessage($reached ? 'Status updated from eSewa.' : 'eSewa could not be reached.', $reached ? 'success' : 'error');
-    } else {
-        $result = updateRefund($order, $_POST['refund_status'], trim($_POST['refund_note'] ?? ''), trim($_POST['refund_reference'] ?? ''));
-        setFlashMessage($result === true ? 'Refund status updated.' : $result, $result === true ? 'success' : 'error');
-    }
-    redirect('order-details.php?id=' . $order_id);
 }
 ?>
 
@@ -140,33 +120,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && (isset($_POST['check_payment']) || i
                         <div class="admin-card">
                             <h3 style="margin-bottom: 20px; padding-bottom: 10px; border-bottom: 2px solid var(--primary);">Payment Details</h3>
                             <div class="admin-info-row"><span class="label">Payment Method:</span><span class="value"><?php echo sanitize($order['payment_method']); ?></span></div>
-                            <?php if (isEsewaOrder($order)): ?>
-                                <div class="admin-info-row"><span class="label">Payment:</span><span class="value"><?php echo sanitize($order['payment_status']); ?></span></div>
-                                <?php foreach (esewaAttempts($order_id) as $attempt): ?>
-                                    <div class="admin-info-row"><span class="label"><?php echo sanitize($attempt['transaction_uuid']); ?></span><span class="value"><?php echo sanitize($attempt['status'] . ' ' . ($attempt['ref_id'] ?? '')); ?></span></div>
-                                <?php endforeach; ?>
-                                <form method="POST" action="" style="margin-top: 10px;">
-                                    <input type="hidden" name="csrf_token" value="<?php echo generateCsrfToken(); ?>">
-                                    <button type="submit" name="check_payment" class="btn btn-secondary btn-sm">Check with eSewa</button>
-                                </form>
-                                <?php if ($order['refund_status'] !== 'None'): ?>
-                                    <h4 style="margin: 20px 0 10px;">Refund: <?php echo sanitize($order['refund_status']); ?></h4>
-                                    <p>Customer reason: <?php echo sanitize($order['refund_reason'] ?? ''); ?></p>
-                                    <?php if ($order['refund_reference']): ?><p>Reference: <?php echo sanitize($order['refund_reference']); ?></p><?php endif; ?>
-                                <?php endif; ?>
-                                <?php if (isset(REFUND_STEPS[$order['refund_status']])): ?>
-                                    <p style="color: var(--text-light);">This does not move money. Send the refund through eSewa, then record it here.</p>
-                                    <form method="POST" action="">
-                                        <input type="hidden" name="csrf_token" value="<?php echo generateCsrfToken(); ?>">
-                                        <div class="admin-form-group"><select name="refund_status">
-                                            <?php foreach (REFUND_STEPS[$order['refund_status']] as $step): ?><option><?php echo $step; ?></option><?php endforeach; ?>
-                                        </select></div>
-                                        <div class="admin-form-group"><input type="text" name="refund_reference" maxlength="100" placeholder="eSewa refund reference"></div>
-                                        <div class="admin-form-group"><input type="text" name="refund_note" maxlength="500" placeholder="Note shown to the customer"></div>
-                                        <button type="submit" class="btn btn-primary btn-sm">Update refund</button>
-                                    </form>
-                                <?php endif; ?>
-                            <?php elseif ($order['payment_method'] === 'eSewa' || $order['payment_method'] === 'Khalti'): ?>
+                            <?php if ($order['payment_method'] === 'eSewa' || $order['payment_method'] === 'Khalti'): ?>
                                 <?php if (!empty($order['receipt_type'])): ?>
                                     <div class="admin-info-row">
                                         <span class="label">Receipt:</span>
