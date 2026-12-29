@@ -2512,6 +2512,7 @@ input, select, textarea {
     width: 320px;
     min-width: 320px;
     height: 200px;
+    transition: transform 0.25s ease;
 }
 
 .review-card-box {
@@ -2533,6 +2534,16 @@ input, select, textarea {
 
 .review-card.expanded {
     z-index: 5;
+}
+
+/* The open box is 40px wider, 20px on each side. Move the other cards
+   out by the same 20px so the gap between cards stays the same. */
+.review-card:has(~ .review-card.expanded) {
+    transform: translateX(-20px);
+}
+
+.review-card.expanded ~ .review-card {
+    transform: translateX(20px);
 }
 
 .review-card.expanded .review-card-box {
@@ -2843,6 +2854,7 @@ input, select, textarea {
         animation: none;
     }
     
+    .review-card,
     .review-card-box {
         transition: none;
     }
