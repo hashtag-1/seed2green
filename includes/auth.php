@@ -321,15 +321,6 @@ function addCategory($name, $description, $image, $status = 'active') {
     return $stmt->execute([$name, $description, $image, $status]);
 }
 
-function updateCategory($id, $name, $description, $image, $status) {
-    global $db;
-    $stmt = $db->prepare("
-        UPDATE categories SET name = ?, description = ?, image = ?, status = ?, updated_at = CURRENT_TIMESTAMP
-        WHERE id = ?
-    ");
-    return $stmt->execute([$name, $description, $image, $status, $id]);
-}
-
 function deleteCategory($id) {
     global $db;
     $stmt = $db->prepare("DELETE FROM categories WHERE id = ?");

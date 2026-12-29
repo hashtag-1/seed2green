@@ -111,55 +111,23 @@ seed2greens/
 │   └── images/            # Product images
 │
 ├── database/
-│   └── database.sql       # Database schema and sample data
+│   └── supabase.sql       # Database schema and sample data
 │
 └── README.md              # Project documentation
 ```
 
 ## Database Setup
 
-### Prerequisites
-- PHP 7.4 or higher
-- MySQL 5.7 or higher
-- XAMPP / WAMP / LAMP server
+The site uses PostgreSQL on Supabase.
 
-### Installation Steps
-
-1. **Clone or download the project**
-   ```bash
-   git clone <repository-url>
-   cd seed2greens
-   ```
-
-2. **Configure Database Connection**
-   - Open `config/database.php`
-   - Update the database credentials if needed:
-   ```php
-   define('DB_HOST', 'localhost');
-   define('DB_NAME', 'seed2greens');
-   define('DB_USER', 'root');
-   define('DB_PASS', '');
-   ```
-
-3. **Import Database**
-   - Open phpMyAdmin (http://localhost/phpmyadmin)
-   - Create a database named `seed2greens`
-   - Click on the database
-   - Click "Import" tab
-   - Select `database/database.sql` file
-   - Click "Go" to import
-
-4. **Start the Server**
-   ```bash
-   # If using XAMPP, place the project in htdocs folder
-   # Then visit: http://localhost/seed2greens
-   ```
+1. In Supabase, run `database/supabase.sql` in the SQL Editor. **It drops and recreates the shop tables**, so use it only on a new database.
+2. Copy `.env.example` to `.env` (or set the same variables in Vercel) and fill in your database details.
 
 ## Default Credentials
 
 ### Admin Login
 - **Username:** `admin`
-- **Password:** `admin123`
+- **Password:** `password` (change it after the first login)
 
 ### Sample Customer Accounts
 - **Email:** ramesh@example.com

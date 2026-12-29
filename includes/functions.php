@@ -118,10 +118,6 @@ function verifyPassword($password, $hash) {
     return password_verify($password, $hash);
 }
 
-function generateOrderId() {
-    return 'ORD' . date('Ymd') . rand(1000, 9999);
-}
-
 // ============================================
 // Flash Message Functions
 // ============================================
@@ -334,14 +330,6 @@ function getUserOrders($user_id) {
     return $stmt->fetchAll();
 }
 
-function getOrderCountByStatus($status) {
-    global $db;
-    $stmt = $db->prepare("SELECT COUNT(*) as count FROM orders WHERE status = ?");
-    $stmt->execute([$status]);
-    $result = $stmt->fetch();
-    return $result['count'] ?? 0;
-}
-
 function getProductImage($product) {
     $name = $product['name'] ?? $product['product_name'] ?? '';
     $map = [
@@ -390,38 +378,6 @@ function getCategoryImage($category) {
 // Admin Helper Functions
 // ============================================
 
-function getTotalProducts() {
-    global $db;
-    $stmt = $db->prepare("SELECT COUNT(*) as count FROM products");
-    $stmt->execute();
-    $result = $stmt->fetch();
-    return $result['count'] ?? 0;
-}
-
-function getTotalUsers() {
-    global $db;
-    $stmt = $db->prepare("SELECT COUNT(*) as count FROM users");
-    $stmt->execute();
-    $result = $stmt->fetch();
-    return $result['count'] ?? 0;
-}
-
-function getTotalOrders() {
-    global $db;
-    $stmt = $db->prepare("SELECT COUNT(*) as count FROM orders");
-    $stmt->execute();
-    $result = $stmt->fetch();
-    return $result['count'] ?? 0;
-}
-
-function getTotalSales() {
-    global $db;
-    $stmt = $db->prepare("SELECT SUM(total_amount) as total FROM orders WHERE status != 'Cancelled'");
-    $stmt->execute();
-    $result = $stmt->fetch();
-    return $result['total'] ?? 0;
-}
-
 function getAllUsers() {
     global $db;
     $stmt = $db->prepare("SELECT id, name, email, phone, created_at FROM users ORDER BY created_at DESC");
@@ -450,18 +406,6 @@ function deleteUser($id) {
     } catch (PDOException $e) {
         return false;
     }
-}
-
-function getAllOrdersForAdmin() {
-    global $db;
-    $stmt = $db->prepare("
-        SELECT o.*, u.name as user_name, u.email as user_email
-        FROM orders o
-        JOIN users u ON o.user_id = u.id
-        ORDER BY o.created_at DESC
-    ");
-    $stmt->execute();
-    return $stmt->fetchAll();
 }
 
 function updateOrderStatus($order_id, $status) {
@@ -820,19 +764,3 @@ function setManualFeaturedReviews($reviewIds) {
     }
 }
 
-function getSiteSetting($key) {
-    global $db;
-    $stmt = $db->prepare("SELECT setting_value FROM site_settings WHERE setting_key = ?");
-    $stmt->execute([$key]);
-    $result = $stmt->fetch();
-    return $result['setting_value'] ?? null;
-}
-
-function setSiteSetting($key, $value) {
-    global $db;
-    $stmt = $db->prepare("
-        INSERT INTO site_settings (setting_key, setting_value) VALUES (?, ?)
-        ON CONFLICT (setting_key) DO UPDATE SET setting_value = ?
-    ");
-    return $stmt->execute([$key, $value, $value]);
-}
