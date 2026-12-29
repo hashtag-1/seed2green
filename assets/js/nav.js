@@ -222,6 +222,10 @@
         navigate(url, false, true);
     });
 
+    window.addEventListener('wishlist-changed', function () {
+        cache = {};
+    });
+
     // Invalidate cache when leaving the SPA-like session (e.g. full reload).
     window.addEventListener('beforeunload', function () {
         cache = {};

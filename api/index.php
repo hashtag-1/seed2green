@@ -42,6 +42,9 @@ if (
     exit('Page Not Found');
 }
 
+// Pages use PHP_SELF to know which page they are, not this router's own name.
+$_SERVER['PHP_SELF'] = '/' . $requested;
+
 chdir($root);
 
 require $target;

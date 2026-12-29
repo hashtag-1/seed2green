@@ -1360,3 +1360,47 @@ if (document.readyState === 'loading') {
 
 window.Seed2Greens = window.Seed2Greens || {};
 window.Seed2Greens.initContent = initContent;
+
+// Add to or remove from the wishlist without leaving the page. Listens on the
+// document so it also works on pages loaded by nav.js.
+document.addEventListener('submit', function(e) {
+    const form = e.target.closest('.wishlist-toggle-form');
+    if (!form) return;
+    e.preventDefault();
+
+    const button = form.querySelector('button');
+    if (button.disabled) return;
+    button.disabled = true;
+
+    const data = new FormData(form);
+    data.append('toggle_wishlist', '1');
+
+    fetch(form.getAttribute('action'), {
+        method: 'POST',
+        body: data,
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    }).then(function(response) {
+        if (response.url.indexOf('login.php') !== -1) {
+            window.location.href = response.url;
+            return;
+        }
+        return response.json().then(function(result) {
+            // The same product can appear more than once on a page
+            const productId = data.get('product_id');
+            document.querySelectorAll('.wishlist-toggle-form').forEach(function(other) {
+                if (other.querySelector('[name="product_id"]').value !== productId) return;
+                const heart = other.querySelector('button');
+                heart.textContent = result.in_wishlist ? '❤️' : '♡';
+                heart.title = result.in_wishlist ? 'Remove from wishlist' : 'Add to wishlist';
+            });
+            const badge = document.querySelector('.nav-actions a[href="wishlist.php"] .badge');
+            if (badge) badge.textContent = result.count;
+            // Saved copies of other pages now show old hearts
+            window.dispatchEvent(new Event('wishlist-changed'));
+        });
+    }).catch(function() {
+        window.location.reload();
+    }).finally(function() {
+        button.disabled = false;
+    });
+});

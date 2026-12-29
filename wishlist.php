@@ -49,6 +49,17 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['toggle_wishlist'])) {
         addToWishlist($user_id, $product_id);
         setFlashMessage('Added to wishlist', 'success');
     }
+
+    // The heart button sends this in the background and stays on the page
+    if (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'XMLHttpRequest') {
+        unset($_SESSION['flash']);
+        header('Content-Type: application/json');
+        echo json_encode([
+            'in_wishlist' => (bool) isInWishlist($user_id, $product_id),
+            'count' => count(getWishlistItems($user_id))
+        ]);
+        exit;
+    }
     redirect($redirect_to);
 }
 
