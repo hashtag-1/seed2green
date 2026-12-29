@@ -1044,7 +1044,7 @@ function initReviewsCarousel() {
     let currentTranslate = 0;
     let cardWidth = 0;
     let gap = 20;
-    let speed = 1.2;
+    let speed = 1.6;
     let lastTime = 0;
     let prefersReducedMotion = false;
     let isDragging = false;
