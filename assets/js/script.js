@@ -1112,7 +1112,7 @@ function initReviewsCarousel() {
         const delta = timestamp - lastTime;
         lastTime = timestamp;
 
-        if (!carouselPaused && !prefersReducedMotion && !isDragging && !(expandedCard && expandedCard.isConnected)) {
+        if (!carouselPaused && !isDragging && !(expandedCard && expandedCard.isConnected)) {
             const totalWidth = getTotalWidth();
             const step = (speed * delta) / 16.67;
             currentTranslate -= step;
