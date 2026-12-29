@@ -34,6 +34,7 @@ $recent_activity = getRecentActivity(8);
             <ul class="admin-nav">
                 <li><a href="dashboard.php" class="active"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
                 <li><a href="orders.php"><i class="fas fa-shopping-bag"></i> Orders</a></li>
+                <li><a href="messages.php"><i class="fas fa-envelope"></i> Messages</a></li>
                 <li><a href="customers.php"><i class="fas fa-users"></i> Customers</a></li>
                 <li><a href="products.php"><i class="fas fa-box"></i> Products</a></li>
                 <li><a href="categories.php"><i class="fas fa-list"></i> Categories</a></li>

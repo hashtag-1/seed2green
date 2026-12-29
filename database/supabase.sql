@@ -257,3 +257,15 @@ INSERT INTO reviews (name, rating, review, status, is_featured, created_at) VALU
 ('Shobhindra Budhathoki', 5, 'As a commercial grower, I need reliable supplies. Seed 2 Greens has become my go-to for bulk seeds and fertilizers. Consistent quality every time.', 'active', 1, '2024-05-22 12:00:00');
 
 COMMIT;
+
+-- Contact form messages
+CREATE TABLE IF NOT EXISTS contact_messages (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(150) NOT NULL,
+    subject VARCHAR(150) NOT NULL,
+    message TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+-- Blocks Supabase's public API from reading customers' messages
+ALTER TABLE contact_messages ENABLE ROW LEVEL SECURITY;

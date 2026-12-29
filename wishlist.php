@@ -52,7 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['toggle_wishlist'])) {
 
     // The heart button sends this in the background and stays on the page
     if (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'XMLHttpRequest') {
-        unset($_SESSION['flash']);
+        unset($_SESSION['flash_message'], $_SESSION['flash_type']);
         header('Content-Type: application/json');
         echo json_encode([
             'in_wishlist' => (bool) isInWishlist($user_id, $product_id),

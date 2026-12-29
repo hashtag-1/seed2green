@@ -6,24 +6,36 @@ $success = '';
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['send_message'])) {
+    // Stored as typed; escaped when displayed
+    $name = trim($_POST['name'] ?? '');
+    $email = trim($_POST['email'] ?? '');
+    $subject = trim($_POST['subject'] ?? '');
+    $message = trim($_POST['message'] ?? '');
+
     if (!validateCsrfToken($_POST['csrf_token'] ?? '')) {
         $error = 'Invalid request. Please try again.';
-    } else {
-        $name = sanitize($_POST['name']);
-    $email = sanitize($_POST['email']);
-    $subject = sanitize($_POST['subject']);
-    $message = sanitize($_POST['message']);
-    
-    if (empty($name) || empty($email) || empty($subject) || empty($message)) {
+    } elseif ($name === '' || $email === '' || $subject === '' || $message === '') {
         $error = 'Please fill in all fields';
     } elseif (!validateEmail($email)) {
         $error = 'Please enter a valid email address';
-    } elseif (strlen($name) > 100 || strlen($subject) > 150 || strlen($message) > 2000) {
+    } elseif (strlen($name) > 100 || strlen($email) > 150 || strlen($subject) > 150 || strlen($message) > 2000) {
         $error = 'One or more fields exceed maximum length';
+    } elseif (time() - ($_SESSION['last_contact_time'] ?? 0) < 30) {
+        $error = 'Please wait a moment before sending another message';
     } else {
-        $success = 'Thank you for your message! We will get back to you soon.';
+        try {
+            $stmt = $db->prepare("INSERT INTO contact_messages (name, email, subject, message) VALUES (?, ?, ?, ?)");
+            $stmt->execute([$name, $email, $subject, $message]);
+            $_SESSION['last_contact_time'] = time();
+            // Redirect so that refreshing the page does not send it twice
+            redirect('contact.php?sent=1');
+        } catch (PDOException $e) {
+            error_log('Contact message not saved: ' . $e->getMessage());
+            $error = 'Your message could not be sent. Please try again later.';
+        }
     }
-}
+} elseif (isset($_GET['sent'])) {
+    $success = 'Thank you for your message! We will get back to you soon.';
 }
 ?>
 
