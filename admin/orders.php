@@ -7,6 +7,22 @@ require_once __DIR__ . '/guard.php';
 
 $page_title = 'Manage Orders - Seed2Greens Admin';
 
+// Delete one finished order (its order_items are removed by ON DELETE CASCADE)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_order'])) {
+    if (!validateCsrfToken($_POST['csrf_token'] ?? '')) {
+        setFlashMessage('Invalid request. Please try again.', 'error');
+    } else {
+        $stmt = $db->prepare("DELETE FROM orders WHERE id = ? AND status IN ('Delivered', 'Cancelled')");
+        $stmt->execute([(int)($_POST['order_id'] ?? 0)]);
+        if ($stmt->rowCount()) {
+            setFlashMessage('Order deleted.');
+        } else {
+            setFlashMessage('Only Delivered or Cancelled orders can be deleted.', 'error');
+        }
+    }
+    redirect('orders.php');
+}
+
 $search = isset($_GET['search']) ? sanitize($_GET['search']) : '';
 $status_filter = isset($_GET['status']) ? sanitize($_GET['status']) : '';
 $page = isset($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
@@ -62,6 +78,11 @@ $all_statuses = getAllStatuses();
             </header>
             
             <main class="admin-content">
+                <?php if ($flash = getFlashMessage()): ?>
+                    <div class="flash-message flash-<?php echo sanitize($flash['type']); ?>" style="border-radius: 8px; margin-bottom: 20px; padding: 12px;">
+                        <?php echo sanitize($flash['message']); ?>
+                    </div>
+                <?php endif; ?>
                 <div class="admin-card" style="margin-bottom: 20px;">
                     <form method="GET" action="" class="admin-search-bar">
                         <input type="text" name="search" placeholder="Search by Order ID, customer name or email..." value="<?php echo htmlspecialchars($search, ENT_QUOTES); ?>">
@@ -106,7 +127,16 @@ $all_statuses = getAllStatuses();
                                         <td><strong><?php echo formatAdminCurrency($order['total_amount']); ?></strong></td>
                                         <td><span class="status status-<?php echo strtolower($order['status']); ?>"><?php echo sanitize($order['status']); ?></span></td>
                                         <td><?php echo date('M d, Y', strtotime($order['created_at'])); ?></td>
-                                        <td><a href="order-details.php?id=<?php echo $order['id']; ?>" class="btn btn-primary btn-sm">View Details</a></td>
+                                        <td>
+                                            <a href="order-details.php?id=<?php echo $order['id']; ?>" class="btn btn-primary btn-sm">View Details</a>
+                                            <?php if (in_array($order['status'], ['Delivered', 'Cancelled'], true)): ?>
+                                                <form method="POST" action="orders.php" style="display: inline;" onsubmit="return confirm('Permanently delete this order? This cannot be undone.');">
+                                                    <input type="hidden" name="csrf_token" value="<?php echo generateCsrfToken(); ?>">
+                                                    <input type="hidden" name="order_id" value="<?php echo (int)$order['id']; ?>">
+                                                    <button type="submit" name="delete_order" class="btn btn-danger btn-sm"><i class="fas fa-trash"></i> Delete</button>
+                                                </form>
+                                            <?php endif; ?>
+                                        </td>
                                     </tr>
                                 <?php endforeach; ?>
                             <?php endif; ?>
@@ -160,4 +190,3 @@ $all_statuses = getAllStatuses();
     </script>
 </body>
 </html>
-
