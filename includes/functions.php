@@ -410,8 +410,35 @@ function deleteUser($id) {
 
 function updateOrderStatus($order_id, $status) {
     global $db;
-    $stmt = $db->prepare("UPDATE orders SET status = ? WHERE id = ?");
-    return $stmt->execute([$status, $order_id]);
+    // Cancelled is final: its stock has gone back on sale
+    $stmt = $db->prepare("UPDATE orders SET status = ? WHERE id = ? AND status <> 'Cancelled'");
+    $stmt->execute([$status, $order_id]);
+    return $stmt->rowCount() === 1;
+}
+
+// Customer cancellation: only their own order, and only while it is Pending
+function cancelPendingOrder($order_id, $user_id) {
+    global $db;
+    try {
+        $db->beginTransaction();
+        // The status check is part of the update, so it can only succeed once
+        $stmt = $db->prepare("UPDATE orders SET status = 'Cancelled' WHERE id = ? AND user_id = ? AND status = 'Pending'");
+        $stmt->execute([$order_id, $user_id]);
+        if ($stmt->rowCount() !== 1) {
+            $db->rollBack();
+            return false;
+        }
+        $restock = $db->prepare("UPDATE products SET stock_quantity = stock_quantity + ? WHERE id = ?");
+        foreach (getOrderItems($order_id) as $item) {
+            $restock->execute([$item['quantity'], $item['product_id']]);
+        }
+        $db->commit();
+        return true;
+    } catch (PDOException $e) {
+        $db->rollBack();
+        error_log('Cancel order ' . $order_id . ' failed: ' . $e->getMessage());
+        return false;
+    }
 }
 
 // ============================================

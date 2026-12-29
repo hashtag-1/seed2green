@@ -54,6 +54,13 @@ $orders = getUserOrders($user_id);
                                 <td><span class="status status-<?php echo strtolower($order['status']); ?>"><?php echo sanitize($order['status']); ?></span></td>
                                 <td>
                                     <a href="order-details.php?id=<?php echo $order['id']; ?>" class="btn btn-primary btn-sm">View Details</a>
+                                    <?php if ($order['status'] === 'Pending'): ?>
+                                        <form method="POST" action="order-details.php?id=<?php echo $order['id']; ?>" onsubmit="return confirm('Cancel this order? This cannot be undone.');" style="display: inline-block; margin-left: 6px;">
+                                            <input type="hidden" name="csrf_token" value="<?php echo generateCsrfToken(); ?>">
+                                            <input type="hidden" name="from" value="list">
+                                            <button type="submit" name="cancel_order" class="btn btn-danger btn-sm">Cancel Order</button>
+                                        </form>
+                                    <?php endif; ?>
                                 </td>
                             </tr>
                         <?php endforeach; ?>

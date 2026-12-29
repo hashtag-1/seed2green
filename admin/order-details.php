@@ -32,7 +32,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['update_status'])) {
                 setFlashMessage('Order status updated successfully', 'success');
                 redirect('order-details.php?id=' . $order_id);
             } else {
-                setFlashMessage('Failed to update order status', 'error');
+                setFlashMessage('Failed to update order status. A cancelled order cannot be reopened.', 'error');
             }
         } else {
             setFlashMessage('Invalid status value', 'error');

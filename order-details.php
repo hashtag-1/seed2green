@@ -20,6 +20,19 @@ if (!$order || $order['user_id'] != $_SESSION['user_id']) {
     redirect('orders.php');
 }
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_order'])) {
+    if (!validateCsrfToken($_POST['csrf_token'] ?? '')) {
+        setFlashMessage('Invalid request. Please try again.', 'error');
+    } elseif (!cancelPendingOrder($order_id, $_SESSION['user_id'])) {
+        setFlashMessage('This order can no longer be cancelled.', 'error');
+    } elseif (in_array($order['payment_method'], ['eSewa', 'Khalti'], true)) {
+        setFlashMessage('Order cancelled. If you already paid, please contact us for your refund.', 'success');
+    } else {
+        setFlashMessage('Order cancelled.', 'success');
+    }
+    redirect(($_POST['from'] ?? '') === 'list' ? 'orders.php' : 'order-details.php?id=' . $order_id);
+}
+
 $page_title = 'Order #' . str_pad($order_id, 4, '0', STR_PAD_LEFT) . ' - Seed2Greens';
 $order_items = getOrderItems($order_id);
 ?>
@@ -77,6 +90,12 @@ $order_items = getOrderItems($order_id);
                         <span class="label">Payment</span>
                         <span class="value"><?php echo sanitize($order['payment_method']); ?></span>
                     </div>
+                    <?php if ($order['status'] === 'Pending'): ?>
+                        <form method="POST" action="order-details.php?id=<?php echo $order_id; ?>" onsubmit="return confirm('Cancel this order? This cannot be undone.');" style="margin-top: 15px;">
+                            <input type="hidden" name="csrf_token" value="<?php echo generateCsrfToken(); ?>">
+                            <button type="submit" name="cancel_order" class="btn btn-danger btn-sm">Cancel Order</button>
+                        </form>
+                    <?php endif; ?>
                 </div>
                 
                 <div class="cart-summary" style="margin-bottom: 20px;">
