@@ -17,17 +17,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['register'])) {
     } else {
         $name = sanitize($_POST['name']);
     $email = sanitize($_POST['email']);
-    $phone = sanitize($_POST['phone']);
     $password = $_POST['password'];
     $confirm_password = $_POST['confirm_password'];
-    $address = sanitize($_POST['address']);
     
-    if (empty($name) || empty($email) || empty($phone) || empty($address) || empty($password) || empty($confirm_password)) {
+    if (empty($name) || empty($email) || empty($password) || empty($confirm_password)) {
         $error = 'Please fill in all required fields';
     } elseif (!validateEmail($email)) {
         $error = 'Please enter a valid email address';
-    } elseif (!validatePhone($phone)) {
-        $error = 'Please enter a valid 10-digit phone number';
     } else {
         $password_check = validatePasswordStrength($password);
         if ($password_check !== true) {
@@ -42,7 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['register'])) {
             if ($stmt->fetch()) {
                 $error = 'Registration failed. Please try again.';
             } else {
-            if (registerUser($name, $email, $phone, $password, $address)) {
+            if (registerUser($name, $email, '', $password)) {
                 setFlashMessage('Registration successful! Please login.', 'success');
                 redirect('login.php');
             } else {
@@ -81,16 +77,6 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['register'])) {
             <div class="form-group">
                 <label for="email">Email Address *</label>
                 <input type="email" id="email" name="email" value="<?php echo isset($_POST['email']) ? sanitize($_POST['email']) : ''; ?>" placeholder="Enter your email" required>
-            </div>
-            
-            <div class="form-group">
-                <label for="phone">Phone Number *</label>
-                <input type="tel" id="phone" name="phone" value="<?php echo isset($_POST['phone']) ? sanitize($_POST['phone']) : ''; ?>" placeholder="Enter 10-digit phone number" required>
-            </div>
-            
-            <div class="form-group">
-                <label for="address">Address *</label>
-                <textarea id="address" name="address" placeholder="Enter your address" required><?php echo isset($_POST['address']) ? sanitize($_POST['address']) : ''; ?></textarea>
             </div>
             
             <div class="form-group">
