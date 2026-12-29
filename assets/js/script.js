@@ -996,12 +996,14 @@ function initReviewsCarousel() {
         const card = document.createElement('div');
         card.className = 'review-card';
         card.innerHTML = '' +
+            '<div class="review-card-box">' +
             '<div class="review-card-stars" aria-label="' + review.rating + ' out of 5 stars">' + renderStars(review.rating) + '</div>' +
             '<div class="review-card-text">' + escapeHtml(review.review) + '</div>' +
             '<div class="review-card-divider"></div>' +
             '<div class="review-card-author">' +
                 '<div class="review-avatar" aria-hidden="true">' + getInitials(review.name) + '</div>' +
                 '<div class="review-author-name">' + escapeHtml(review.name) + '</div>' +
+            '</div>' +
             '</div>';
         return card;
     }
@@ -1048,6 +1050,7 @@ function initReviewsCarousel() {
     let lastTime = 0;
     let prefersReducedMotion = false;
     let isDragging = false;
+    let expandedCard = null;
 
     try {
         prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1109,7 +1112,7 @@ function initReviewsCarousel() {
         const delta = timestamp - lastTime;
         lastTime = timestamp;
 
-        if (!carouselPaused && !prefersReducedMotion && !isDragging) {
+        if (!carouselPaused && !prefersReducedMotion && !isDragging && !(expandedCard && expandedCard.isConnected)) {
             const totalWidth = getTotalWidth();
             const step = (speed * delta) / 16.67;
             currentTranslate -= step;
@@ -1133,6 +1136,78 @@ function initReviewsCarousel() {
 
         carousel.addEventListener('mouseleave', function() {
             carouselPaused = false;
+        });
+
+        // Show the whole review: on hover with a mouse, on tap with a finger
+        function collapseCard() {
+            if (!expandedCard) return;
+            expandedCard.classList.remove('expanded');
+            expandedCard.firstElementChild.style.height = '';
+            expandedCard = null;
+        }
+
+        function expandCard(card) {
+            if (card === expandedCard) return;
+            collapseCard();
+            expandedCard = card;
+            const box = card.firstElementChild;
+
+            // Measure the full height at the wider size, then animate to it
+            box.style.transition = 'none';
+            card.classList.add('expanded');
+            box.style.height = 'auto';
+            const full = Math.min(box.offsetHeight, window.innerHeight * 0.8);
+            card.classList.remove('expanded');
+            box.style.height = '';
+            void box.offsetHeight;
+            box.style.transition = '';
+            card.classList.add('expanded');
+            box.style.height = Math.max(full, card.offsetHeight) + 'px';
+        }
+
+        let pointerType = 'mouse';
+        let pressX = 0;
+
+        carousel.addEventListener('pointerdown', function(e) {
+            pointerType = e.pointerType;
+            pressX = e.clientX;
+            if (e.pointerType === 'mouse') collapseCard();
+        });
+
+        carousel.addEventListener('pointerover', function(e) {
+            const card = e.target.closest('.review-card');
+            if (card && e.pointerType === 'mouse' && !isDragging) expandCard(card);
+        });
+
+        carousel.addEventListener('pointerout', function(e) {
+            if (e.pointerType !== 'mouse' || !expandedCard) return;
+            if (!expandedCard.contains(e.relatedTarget)) collapseCard();
+        });
+
+        carousel.addEventListener('click', function(e) {
+            const card = e.target.closest('.review-card');
+            if (!card) return;
+            if (pointerType === 'mouse') {
+                expandCard(card);
+                return;
+            }
+            if (Math.abs(e.clientX - pressX) > 10) return; // a swipe, not a tap
+            if (card === expandedCard) {
+                collapseCard();
+                return;
+            }
+            // Slide a half-hidden card fully into view before opening it
+            const view = carousel.getBoundingClientRect();
+            const rect = card.getBoundingClientRect();
+            const shift = Math.max(0, view.left + 20 - rect.left) - Math.max(0, rect.right - view.right + 20);
+            currentTranslate += shift;
+            track.style.transform = 'translate3d(' + currentTranslate + 'px, 0, 0)';
+            expandCard(card);
+        });
+
+        // A tap anywhere else closes the card
+        document.addEventListener('click', function(e) {
+            if (expandedCard && !expandedCard.contains(e.target)) collapseCard();
         });
 
         let startX = 0;
